@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ngữ văn 9 - Tự luận thơ tự do</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    margin-top: 20px;
+}
+
+h1 { text-align: center; }
+
+input, textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 5px 0 15px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    background: #4facfe;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover { background: #0077ff; }
+
+.question {
+    margin-bottom: 20px;
+    padding: 10px;
+    background: #f9f9f9;
+    border-radius: 10px;
+}
+
+.result {
+    background: #e6ffe6;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+}
+
+@media(max-width:600px){
+    .container { padding: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="startScreen">
+    <h1>📚 Bài kiểm tra Ngữ văn 9</h1>
+    <input type="text" id="name" placeholder="Nhập họ tên">
+    <input type="text" id="class" placeholder="Nhập lớp">
+    <button onclick="startQuiz()">Bắt đầu</button>
+</div>
+
+<div class="container" id="quizScreen" style="display:none">
+    <h1>✍️ Tự luận: Đọc hiểu thơ tự do</h1>
+    <div id="questions"></div>
+    <button onclick="submitQuiz()">Nộp bài</button>
+</div>
+
+<div class="container" id="resultScreen" style="display:none">
+    <h1>📊 Kết quả</h1>
+    <div id="result"></div>
+    <button onclick="location.reload()">Làm lại</button>
+</div>
+
+<div class="container">
+    <h2>📋 Bảng tổng hợp</h2>
+    <button onclick="clearData()">Xóa bảng</button>
+    <table>
+        <thead>
+            <tr>
+                <th>STT</th>
+                <th>Họ tên</th>
+                <th>Lớp</th>
+                <th>Đúng</th>
+                <th>Điểm</th>
+                <th>Thời gian</th>
+            </tr>
+        </thead>
+        <tbody id="tableData"></tbody>
+    </table>
+</div>
+
+<script>
+
+const questions = [
+{q:"Xác định phương thức biểu đạt chính của đoạn thơ.", k:["biểu cảm"]},
+{q:"Nêu nội dung chính của đoạn thơ.", k:["nội dung","ý nghĩa"]},
+{q:"Chỉ ra một hình ảnh tiêu biểu trong bài thơ.", k:["hình ảnh"]},
+{q:"Tác dụng của biện pháp tu từ trong đoạn thơ.", k:["tác dụng"]},
+{q:"Cảm xúc của tác giả trong bài thơ.", k:["cảm xúc"]},
+{q:"Nhận xét về giọng điệu bài thơ.", k:["giọng điệu"]},
+{q:"Nêu thông điệp của bài thơ.", k:["thông điệp"]},
+{q:"Từ đoạn thơ, em liên hệ điều gì?", k:["liên hệ"]},
+{q:"Ý nghĩa của hình ảnh cuối bài thơ.", k:["ý nghĩa"]},
+{q:"Bài thơ gợi cho em suy nghĩ gì?", k:["suy nghĩ"]}
+];
+
+function startQuiz(){
+    document.getElementById("startScreen").style.display="none";
+    document.getElementById("quizScreen").style.display="block";
+
+    let html="";
+    questions.forEach((q,i)=>{
+        html+=`
+        <div class="question">
+            <b>Câu ${i+1}:</b> ${q.q}
+            <textarea id="q${i}"></textarea>
+        </div>`;
+    });
+
+    document.getElementById("questions").innerHTML=html;
+}
+
+function submitQuiz(){
+    let correct=0;
+    let detail="";
+
+    questions.forEach((q,i)=>{
+        let ans=document.getElementById("q"+i).value.toLowerCase();
+        let isCorrect = q.k.some(k=>ans.includes(k));
+        
+        if(isCorrect) correct++;
+
+        detail += `<p>Câu ${i+1}: ${isCorrect ? "✅ Đúng" : "❌ Sai"}</p>`;
+    });
+
+    let score = (correct/10*10).toFixed(1);
+
+    document.getElementById("quizScreen").style.display="none";
+    document.getElementById("resultScreen").style.display="block";
+
+    document.getElementById("result").innerHTML=
+        `<div class="result">
+        Số câu đúng: ${correct}/10 <br>
+        Điểm: ${score} <br>
+        ${detail}
+        </div>`;
+
+    saveResult(correct, score);
+    loadTable();
+}
+
+function saveResult(correct, score){
+    let data = JSON.parse(localStorage.getItem("results")||"[]");
+
+    data.push({
+        name: document.getElementById("name").value,
+        class: document.getElementById("class").value,
+        correct,
+        score,
+        time: new Date().toLocaleString()
+    });
+
+    localStorage.setItem("results", JSON.stringify(data));
+}
+
+function loadTable(){
+    let data = JSON.parse(localStorage.getItem("results")||"[]");
+    let html="";
+
+    data.forEach((d,i)=>{
+        html+=`
+        <tr>
+            <td>${i+1}</td>
+            <td>${d.name}</td>
+            <td>${d.class}</td>
+            <td>${d.correct}</td>
+            <td>${d.score}</td>
+            <td>${d.time}</td>
+        </tr>`;
+    });
+
+    document.getElementById("tableData").innerHTML=html;
+}
+
+function clearData(){
+    if(confirm("Xóa toàn bộ dữ liệu?")){
+        localStorage.removeItem("results");
+        loadTable();
+    }
+}
+
+loadTable();
+
+</script>
+
+</body>
+</html>
